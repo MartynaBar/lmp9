@@ -1,4 +1,5 @@
 #include "gauss.h"
+#include <math.h>
 
 /**
  * Zwraca 0 - elimnacja zakonczona sukcesem
@@ -13,41 +14,45 @@ int eliminate(Matrix *mat, Matrix *b)
 
     for (int k = 0; k < n; k++) {
 
-        /* Szukamy największego elementu w kolumnie k. */
-        int p = k;
+        /* Wariant 2: wybór elementu głównego przez fabs(). */
+        int najlepszy = k;
 
         for (int i = k + 1; i < n; i++) {
-            double a = mat->data[i][k];
-            double max = mat->data[p][k];
-
-            if ((a < 0 ? -a : a) > (max < 0 ? -max : max))
-                p = i;
+            if (fabs(mat->data[i][k]) >
+                fabs(mat->data[najlepszy][k])) {
+                najlepszy = i;
+            }
         }
 
-        /* Jeśli cała kolumna ma zera, układ jest osobliwy. */
-        if (mat->data[p][k] == 0.0)
+        if (fabs(mat->data[najlepszy][k]) < 1e-12)
             return 1;
 
-        /* Zamiana wierszy A i b. */
-        if (p != k) {
-            double *tmp = mat->data[p];
-            mat->data[p] = mat->data[k];
-            mat->data[k] = tmp;
-
-            double t = b->data[p][0];
-            b->data[p][0] = b->data[k][0];
-            b->data[k][0] = t;
-        }
-
-        /* Zerujemy elementy poniżej przekątnej. */
-        for (int i = k + 1; i < n; i++) {
-            double m = mat->data[i][k] / mat->data[k][k];
-
-            for (int j = k; j < n; j++) {
-                mat->data[i][j] -= m * mat->data[k][j];
+        /* Zamiana wierszy macierzy A. */
+        if (najlepszy != k) {
+            for (int j = 0; j < n; j++) {
+                double tmp = mat->data[k][j];
+                mat->data[k][j] = mat->data[najlepszy][j];
+                mat->data[najlepszy][j] = tmp;
             }
 
-            b->data[i][0] -= m * b->data[k][0];
+            /* Zamiana odpowiednich wartości wektora b. */
+            double tmp = b->data[k][0];
+            b->data[k][0] = b->data[najlepszy][0];
+            b->data[najlepszy][0] = tmp;
+        }
+
+        /* Eliminacja elementów poniżej przekątnej. */
+        for (int i = k + 1; i < n; i++) {
+            double mnoznik =
+                mat->data[i][k] / mat->data[k][k];
+
+            for (int j = k; j < n; j++) {
+                mat->data[i][j] -=
+                    mnoznik * mat->data[k][j];
+            }
+
+            b->data[i][0] -=
+                mnoznik * b->data[k][0];
         }
     }
 
