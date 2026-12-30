@@ -1,34 +1,66 @@
+
 #include "gauss.h"
 #include "backsubst.h"
 #include "mat_io.h"
 #include <stdlib.h>
 #include <stdio.h>
 
+int main(int argc, char **argv)
+{
+    if (argc != 3) {
+        fprintf(stderr, "Uzycie: %s plik_A plik_b\n", argv[0]);
+        return EXIT_FAILURE;
+    }
 
-int main(int argc, char ** argv) {
-	int res;
-	Matrix * A = readFromFile(argv[1]);
-	Matrix * b = readFromFile(argv[2]);
-	Matrix * x;
+    Matrix *A = readFromFile(argv[1]);
+    if (A == NULL) {
+        fprintf(stderr, "Blad odczytu macierzy A.\n");
+        return EXIT_FAILURE;
+    }
 
-	if (A == NULL) return -1;
-	if (b == NULL) return -2;
-	printToScreen(A);
-	printToScreen(b);
+    Matrix *b = readFromFile(argv[2]);
+    if (b == NULL) {
+        fprintf(stderr, "Blad odczytu wektora b.\n");
+        freeMatrix(A);
+        return EXIT_FAILURE;
+    }
 
-	res = eliminate(A,b);
-	x = createMatrix(b->r, 1);
-	if (x != NULL) {
-		res = backsubst(x,A,b);
+    printToScreen(A);
+    printToScreen(b);
 
-		printToScreen(x);
-	  freeMatrix(x);
-	} else {
-					fprintf(stderr,"Błąd! Nie mogłem utworzyć wektora wynikowego x.\n");
-	}
+    int res = eliminate(A, b);
 
-	freeMatrix(A);
-	freeMatrix(b);
+    if (res != 0) {
+        fprintf(stderr, "Blad eliminacji Gaussa.\n");
+        freeMatrix(A);
+        freeMatrix(b);
+        return EXIT_FAILURE;
+    }
 
-	return 0;
+    Matrix *x = createMatrix(b->r, 1);
+
+    if (x == NULL) {
+        fprintf(stderr, "Nie mozna utworzyc wektora wynikowego x.\n");
+        freeMatrix(A);
+        freeMatrix(b);
+        return EXIT_FAILURE;
+    }
+
+    res = backsubst(x, A, b);
+
+    if (res != 0) {
+        fprintf(stderr, "Blad podstawienia wstecznego.\n");
+        freeMatrix(x);
+        freeMatrix(A);
+        freeMatrix(b);
+        return EXIT_FAILURE;
+    }
+
+    printToScreen(x);
+
+    freeMatrix(x);
+    freeMatrix(A);
+    freeMatrix(b);
+
+    return EXIT_SUCCESS;
 }
